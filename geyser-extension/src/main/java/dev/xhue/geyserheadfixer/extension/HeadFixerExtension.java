@@ -7,6 +7,8 @@ import org.geysermc.geyser.api.command.CommandSource;
 import org.geysermc.geyser.api.event.lifecycle.*;
 import org.geysermc.geyser.api.event.bedrock.SessionJoinEvent;
 import org.geysermc.geyser.api.event.bedrock.SessionDisconnectEvent;
+import org.geysermc.geyser.api.event.bedrock.SessionLoginEvent;
+import org.geysermc.geyser.api.event.connection.ConnectionRequestEvent;
 import org.geysermc.geyser.api.util.TriState;
 import org.geysermc.geyser.api.event.lifecycle.GeyserDefineCustomSkullsEvent.SkullTextureType;
 import org.geysermc.geyser.api.extension.Extension;
@@ -77,8 +79,12 @@ public final class HeadFixerExtension implements Extension {
         registryPresent=(int)submitted.stream().filter(current.registered()::contains).count();
         health="Published generation "+current.generation()+", exact registry presence "+registryPresent+"/"+submitted.size()+"; per-client pack delivery unverified";
     }
+    @Subscribe public void connection(ConnectionRequestEvent event){var c=controller;if(c!=null&&c.stockFenced())event.setCancelled(true);}
+    @Subscribe public void login(SessionLoginEvent event){var c=controller;if(c!=null&&c.stockFenced())event.setCancelled(true,"GeyserHeadFixer experimental maintenance; try again after a cold restart if it fails.");}
+    @Subscribe public void beforeReload(GeyserPreReloadEvent event){var c=controller;if(c!=null)c.beforeReload();}
     @Subscribe public void postReload(GeyserPostReloadEvent event){
         loadConfig();
+        var c=controller;if(c!=null)c.afterReload();
         // Stock Geyser reload may not fire the skull-definition event; no fake event or readiness claim.
         checkPrerequisite();
         logger().info("GeyserHeadFixer config reloaded. New hashes wait for the next genuine skull-definition event.");
