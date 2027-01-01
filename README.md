@@ -2,22 +2,22 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/marketing/still/hero.png">
-  <img src="docs/marketing/webp/hero.webp" width="100%" alt="GeyserHeadFixer: discover custom heads, keep a persistent catalog, register for Bedrock. Stock requires a cold restart; supported forks can refresh at runtime.">
+  <img src="docs/marketing/webp/hero.webp" width="100%" alt="GeyserHeadFixer: give Bedrock its heads back. Steve, Herobrine and Notch illustrated with the proper Java player-head model. Automatically discover custom head textures.">
 </picture>
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/marketing/still/discovery.png">
-  <img src="docs/marketing/webp/discovery.webp" width="100%" alt="Three-stage discovery pipeline: inventories, open menus and dropped items are scanned, deduplicated into a persistent hash catalog, then registered by Geyser.">
+  <img src="docs/marketing/webp/discovery.webp" width="100%" alt="Find heads in player inventories, open menus and dropped items, then deduplicate them in one persistent texture catalog.">
 </picture>
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/marketing/still/lifecycle.png">
-  <img src="docs/marketing/webp/lifecycle.webp" width="100%" alt="Stock Geyser needs a cold restart then next login; compatible runtime-refresh forks verify a new generation before voluntary rejoin.">
+  <img src="docs/marketing/webp/lifecycle.webp" width="100%" alt="The supported stock startup path registers at a cold start. Compatible runtime-refresh forks verify a new pack before voluntary rejoin. No automatic disconnects.">
 </picture>
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/marketing/still/repair.png">
-  <img src="docs/marketing/webp/repair.webp" width="100%" alt="Operator warning for disabled Geyser custom content; /ghf enable-custom-content safely enables the setting, preserves a backup and requires a cold restart.">
+  <img src="docs/marketing/webp/repair.webp" width="100%" alt="Fix disabled Geyser custom content with /ghf enable-custom-content. The repair preserves a backup and requires a cold restart.">
 </picture>
 
 <!-- Original project documentation follows unchanged. -->
