@@ -6,7 +6,7 @@
   "panels": [
     {
       "id": "hero",
-      "alt": "GeyserHeadFixer: discover custom heads, keep a persistent catalog, register for Bedrock. Stock requires a cold restart; supported forks can refresh at runtime.",
+      "alt": "GeyserHeadFixer: give Bedrock its heads back. Steve, Herobrine and Notch illustrated with the proper Java player-head model. Automatically discover custom head textures.",
       "evidence": [
         {
           "file": "paper-plugin/src/main/java/dev/xhue/geyserheadfixer/paper/DiscoveryScanner.java",
@@ -20,12 +20,13 @@
       "type": "custom",
       "module": "panels.mjs",
       "export": "hero",
-      "fps": 12,
-      "quality": 90
+      "fps": 15,
+      "quality": 87,
+      "budgetKiB": 2500
     },
     {
       "id": "discovery",
-      "alt": "Three-stage discovery pipeline: inventories, open menus and dropped items are scanned, deduplicated into a persistent hash catalog, then registered by Geyser.",
+      "alt": "Find heads in player inventories, open menus and dropped items, then deduplicate them in one persistent texture catalog.",
       "evidence": [
         {
           "file": "paper-plugin/src/main/java/dev/xhue/geyserheadfixer/paper/DiscoveryScanner.java",
@@ -48,7 +49,7 @@
     },
     {
       "id": "lifecycle",
-      "alt": "Stock Geyser needs a cold restart then next login; compatible runtime-refresh forks verify a new generation before voluntary rejoin.",
+      "alt": "The supported stock startup path registers at a cold start. Compatible runtime-refresh forks verify a new pack before voluntary rejoin. No automatic disconnects.",
       "evidence": [
         {
           "file": "geyser-extension/src/main/java/dev/xhue/geyserheadfixer/extension/RefreshController.java",
@@ -71,7 +72,7 @@
     },
     {
       "id": "repair",
-      "alt": "Operator warning for disabled Geyser custom content; /ghf enable-custom-content safely enables the setting, preserves a backup and requires a cold restart.",
+      "alt": "Fix disabled Geyser custom content with /ghf enable-custom-content. The repair preserves a backup and requires a cold restart.",
       "evidence": [
         {
           "file": "paper-plugin/src/main/java/dev/xhue/geyserheadfixer/paper/PrerequisiteMessages.java",

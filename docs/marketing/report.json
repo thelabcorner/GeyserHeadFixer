@@ -2,33 +2,33 @@
   "name": "GeyserHeadFixer",
   "partial": false,
   "draft": false,
-  "bytes": 1917636,
+  "bytes": 1737334,
   "assets": [
     {
       "id": "hero",
       "w": 1600,
-      "h": 650,
+      "h": 710,
       "duration": 6,
       "start": 0,
-      "fps": 12,
-      "quality": 90,
+      "fps": 15,
+      "quality": 87,
       "bits": 8,
       "format": "webp",
-      "frames": 72,
-      "budgetKiB": 1900,
+      "frames": 90,
+      "budgetKiB": 2500,
       "media": "webp/hero.webp",
       "still": "still/hero.png",
       "svg": "svg/hero.svg",
       "seam": 0,
-      "wrapPixels": 2533,
-      "bytes": 1247600,
+      "wrapPixels": 2421,
+      "bytes": 1239006,
       "overBudget": false,
       "cached": true
     },
     {
       "id": "discovery",
       "w": 1600,
-      "h": 620,
+      "h": 650,
       "duration": 6,
       "start": 0,
       "fps": 12,
@@ -41,15 +41,14 @@
       "still": "still/discovery.png",
       "svg": "svg/discovery.svg",
       "seam": 0,
-      "wrapPixels": 613,
-      "bytes": 513448,
-      "overBudget": false,
-      "cached": true
+      "wrapPixels": 495,
+      "bytes": 431902,
+      "overBudget": false
     },
     {
       "id": "lifecycle",
       "w": 1600,
-      "h": 605,
+      "h": 530,
       "duration": 6,
       "start": 0,
       "fps": 12,
@@ -63,14 +62,13 @@
       "svg": "svg/lifecycle.svg",
       "seam": 0,
       "wrapPixels": 0,
-      "bytes": 86168,
-      "overBudget": false,
-      "cached": true
+      "bytes": 45952,
+      "overBudget": false
     },
     {
       "id": "repair",
       "w": 1600,
-      "h": 580,
+      "h": 480,
       "duration": 6,
       "start": 0,
       "fps": 12,
@@ -84,8 +82,9 @@
       "svg": "svg/repair.svg",
       "seam": 0,
       "wrapPixels": 0,
-      "bytes": 70420,
-      "overBudget": false
+      "bytes": 20474,
+      "overBudget": false,
+      "cached": true
     }
   ]
 }
