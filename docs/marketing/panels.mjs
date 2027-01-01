@@ -1,91 +1,118 @@
-// Original GeyserHeadFixer artwork. Call with Blockstage's injected drawing API.
-// All heads are invented vector pixel art, not game client assets or personal skins.
+// Blockstage recipe: original composition, local game/profile texture inputs only.
 const Z={bg:'#09090b',panel:'#18181b',inset:'#101012',line:'#303036',soft:'#27272a',fg:'#fafafa',sub:'#a1a1aa',dim:'#71717a',teal:'#5eead4',ok:'#86efac',warn:'#fbbf24',red:'#fca5a5'};
-const TAU=2*Math.PI;
-const palettes=[['#325e55','#75af8e','#99c7a5','#172f29','#d3e8bd'],['#6e493b','#bf8269','#e6b18e','#33282a','#f9d2a4'],['#4d4c70','#8582b3','#afaad2','#23243e','#c8d4f5'],['#6c6143','#bba56b','#e5cf96','#433a2b','#f4e6c7']];
-const faces=[['00111100','01111110','11211211','11311311','11211211','11111111','11333311','01111110'],['00000000','01111110','01111110','01311310','01111110','01133110','01111110','00111100'],['00000000','01111110','03111130','03133130','01133110','01111110','01111110','00000000']];
-function head(x,y,s,i=0){
- const p=palettes[i%palettes.length], a=s/8, f=(u,v)=>[x+u*a,y+v*a-(8-u)*a*.43], t=(u,v)=>[x+u*a+v*a*.62,y-(8-u)*a*.43-v*a*.43], r=(u,v)=>[x+s+u*a*.62,y+v*a-u*a*.43];
- const cell=(fn,u,v,c)=>'<polygon points="'+[[u,v],[u+1,v],[u+1,v+1],[u,v+1]].map(([a,b])=>fn(a,b).map(n=>n.toFixed(2)).join(',')).join(' ')+'" fill="'+c+'" stroke="'+c+'" stroke-width=".35"/>';
- let q='';
- for(let v=0;v<8;v++)for(let u=0;u<8;u++){q+=cell(t,u,v,p[((u*13+v*7+i)%5===0)?2:1]);q+=cell(r,u,v,p[(u+v+i)%7===0?1:0]);}
- for(let v=0;v<8;v++)for(let u=0;u<8;u++){let k=+faces[i%faces.length][v][u];if(k===1&&(u+v*3+i)%9===0)k=4;q+=cell(f,u,v,p[k]);}
- return q;
+const TAU=2*Math.PI, SIX=6, names=['steve','herobrine','notch'];
+const pt=p=>p.map(n=>n.toFixed(2)).join(' ');
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const tint=(rgba,k)=>'#'+rgba.slice(0,3).map(v=>Math.min(255,Math.round(v*k)).toString(16).padStart(2,'0')).join('');
+function cube(api,name,cx,cy,size,yaw=.45,elev=.30){
+ if(!process.env.BLOCKSTAGE_SKINS)throw Error('Provide private skin inputs using --skins.');
+ const png=api.minecraft.skin('heads/'+name);
+ // Java 8x8x8 head and 9x9x9 outer layer, standard skin UVs. True orthographic geometry.
+ const eye=[Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev)],dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),scale=size/8;
+ const project=([x,y,z])=>[cx+scale*(x*Math.cos(yaw)-z*Math.sin(yaw)),cy-scale*(y*Math.cos(elev)-(x*Math.sin(yaw)+z*Math.cos(yaw))*Math.sin(elev))];
+ function layer(h,u){
+  const f=[
+   [[0,0,1],[u+8,8],[[-h,h,h],[h,h,h],[-h,-h,h]],1],
+   [[0,0,-1],[u+24,8],[[h,h,-h],[-h,h,-h],[h,-h,-h]],.72],
+   [[1,0,0],[u+16,8],[[h,h,h],[h,h,-h],[h,-h,h]],.83],
+   [[-1,0,0],[u,8],[[-h,h,-h],[-h,h,h],[-h,-h,-h]],.83],
+   [[0,1,0],[u+8,0],[[-h,h,-h],[h,h,-h],[-h,h,h]],1.08],
+   [[0,-1,0],[u+16,0],[[-h,-h,h],[h,-h,h],[-h,-h,-h]],.64]
+  ].filter(a=>dot(a[0],eye)>0.0001).sort((a,b)=>dot(a[0],eye)-dot(b[0],eye));
+  return f.map(([n,uv,[a,b,c],shade])=>{
+   const at=(x,y)=>project(mix(mix(a,b,x/8),mix(c,c.map((v,i)=>v+b[i]-a[i]),x/8),y/8));
+   const paths=new Map();
+   for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+    const o=((uv[1]+y)*png.width+uv[0]+x)*4,rgba=[...png.data.subarray(o,o+4)];if(!rgba[3])continue;
+    const key=tint(rgba,shade)+'|'+rgba[3],path='M'+pt(at(x,y))+'L'+pt(at(x+1,y))+'L'+pt(at(x+1,y+1))+'L'+pt(at(x,y+1))+'Z';
+    paths.set(key,(paths.get(key)||'')+path);
+   }
+   return [...paths].map(([k,path])=>{const [col,alpha]=k.split('|');return '<path d="'+path+'" fill="'+col+'" stroke="'+col+'" stroke-width=".4" opacity="'+(+alpha/255).toFixed(3)+'"/>';}).join('');
+  }).join('');
+ }
+ return layer(4,0)+layer(4.5,32);
 }
 function ui(d,A){
  const {rect}=A;
- const box=(x,y,w,h,fill=Z.panel,r=12)=>rect(x,y,w,h,fill,r,'stroke="'+Z.line+'" stroke-width="1.5"');
- const title=(s,x,y,size=44)=>d.text(s,x,y,{family:'tight',wght:650,size,track:-.018,fill:Z.fg});
- const label=(s,x,y,size=25,color=Z.sub)=>d.text(s,x,y,{size,wght:500,fill:color});
- const strong=(s,x,y,size=29,color=Z.fg)=>d.text(s,x,y,{size,wght:600,fill:color});
- const badge=(s,x,y,color=Z.teal)=>{let w=d.measure(s,{size:20,wght:600})+30;return box(x,y,w,33,Z.inset,5)+d.text(s,x+15,y+23,{size:20,wght:600,fill:color});};
- const line=(x,y,x2,y2,color=Z.line)=>'<path d="M'+x+' '+y+'L'+x2+' '+y2+'" stroke="'+color+'" stroke-width="2" fill="none"/>';
- const arrow=(x,y)=>line(x,y,x+45,y,Z.dim)+'<path d="M'+(x+35)+' '+(y-8)+'l10 8-10 8" stroke="'+Z.dim+'" stroke-width="2" fill="none"/>';
- function shell(section,right){d.add(box(1,1,d.w-2,d.h-2,Z.bg,18),rect(2,2,d.w-4,58,Z.panel,16),rect(2,43,d.w-4,16,Z.panel),line(2,60,d.w-2,60),rect(28,21,17,17,Z.teal,3),strong('GeyserHeadFixer',58,39,22),line(275,19,275,43),label(section,294,39,22),d.text(right,d.w-30,39,{size:20,fill:Z.sub,anchor:'end'}));}
- function footer(left,right){d.add(line(2,d.h-52,d.w-2,d.h-52),rect(21,d.h-32,9,9,Z.teal,2),label(left,43,d.h-20,20),d.text(right,d.w-29,d.h-20,{size:20,fill:Z.sub,anchor:'end'}));}
- return {box,title,label,strong,badge,line,arrow,shell,footer,rect};
+ const box=(x,y,w,h,fill=Z.panel,r=12)=>rect(x,y,w,h,fill,r,'stroke="'+Z.line+'" stroke-width="2"');
+ const text=(s,x,y,size=32,color=Z.fg,anchor='start',weight=550,family='inter')=>d.text(s,x,y,{size,wght:weight,fill:color,anchor,family,track:family==='tight'?-.018:0});
+ const heading=(s,x,y,size=56,anchor='start')=>text(s,x,y,size,Z.fg,anchor,660,'tight');
+ const badge=(s,x,y,color=Z.teal)=>{let w=d.measure(s,{size:26,wght:600})+34;return box(x,y,w,43,Z.inset,5)+text(s,x+17,y+30,26,color,'start',600);};
+ const line=(x,y,x2,y2,color=Z.line,w=2)=>'<path d="M'+x+' '+y+'L'+x2+' '+y2+'" stroke="'+color+'" stroke-width="'+w+'" fill="none"/>';
+ const arrow=(x,y,w=44,color=Z.teal)=>line(x,y,x+w,y,color,4)+'<path d="M'+(x+w-15)+' '+(y-11)+'l15 11-15 11" stroke="'+color+'" stroke-width="4" fill="none" stroke-linecap="square"/>';
+ function base(){d.add(box(1,1,d.w-2,d.h-2,Z.bg,20));}
+ function chrome(label){d.add(rect(2,2,d.w-4,64,Z.panel,18),rect(2,46,d.w-4,20,Z.panel),line(2,66,d.w-2,66),rect(26,23,22,22,Z.teal,4),text(label,63,44,29,Z.sub,'start',600));}
+ return {rect,box,text,heading,badge,line,arrow,base,chrome};
 }
-function dither(d,api,x,y,w,h){
- const {ranks}=api.draw.blueNoise(64,7);
- const bands=Array.from({length:8},()=>[]);
- for(let j=0;j<Math.floor(h/6);j++)for(let i=0;i<Math.floor(w/6);i++){
-  const dx=(i*6-w*.52)/(w*.51),dy=(j*6-h*.50)/(h*.47);
-  const radius=Math.hypot(dx,dy); const wave=.5+.5*Math.cos(radius*24+Math.atan2(dy,dx)*3);
-  const density=Math.max(0,1-radius)*(.15+.65*wave);
-  if (ranks[(j%64)*64+(i%64)]/4096<density)bands[Math.floor(radius*12)%8].push('M'+(x+i*6)+' '+(y+j*6)+'h3v3h-3z');
+function dither(d,api,x,y,w,h,gain=1) {
+ const {ranks}=api.draw.blueNoise(64,7),bands=Array.from({length:12},()=>[]);
+ for(let j=0;j<h/6;j++)for(let i=0;i<w/6;i++){
+  const dx=(i*6-w*.52)/(w*.57),dy=(j*6-h*.52)/(h*.58),r=Math.hypot(dx,dy),a=Math.atan2(dy,dx),wave=.5+.5*Math.cos(r*31+a*2);
+  if(ranks[(j%64)*64+(i%64)]/4096<Math.max(0,1-r)*(.22+.73*wave))bands[Math.floor(r*19)%12].push('M'+(x+i*6)+' '+(y+j*6)+'h3v3h-3z');
  }
- bands.forEach((s,b)=>d.add(d.move('<path d="'+s.join('')+'" fill="#71717a"/>',{opacity:t=>.19+.22*(.5+.5*Math.cos(TAU*t/6-b*.9))})));
+ bands.forEach((s,b)=>d.add(d.move('<path d="'+s.join('')+'" fill="#a1a1aa"/>',{opacity:t=>gain*(.10+.37*(.5+.5*Math.cos(TAU*t/SIX-b*.68)))})));
+}
+const bob=(d,inner,phase,amp=10)=>d.move(inner,{pos:t=>[0,amp*Math.sin(TAU*t/SIX+phase)]});
+const ellipse=(x,y,rx,ry,color,opacity)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="none" stroke="'+color+'" stroke-width="2" opacity="'+opacity+'"/>';
+function orbit(d,api,x,y,rx,ry){
+ d.add(ellipse(x,y,rx,ry,Z.dim,.55),ellipse(x,y,rx-24,ry-15,Z.line,.8));
+ for(let i=0;i<3;i++){const a=i*TAU/3;d.add(d.move(api.draw.rect(-4,-4,8,8,Z.teal,2),{pos:t=>[x+Math.cos(TAU*t/SIX+a)*rx,y+Math.sin(TAU*t/SIX+a)*ry],opacity:t=>.45+.55*(.5+.5*Math.sin(TAU*t/SIX+a))}));}
 }
 export function hero(panel,project,api){
- const d=api.draw.doc(1600,650,panel.alt,6),u=ui(d,api.draw); const {box,title,label,strong,badge,line,rect}=u;
- u.shell('Overview','PAPER  /  GEYSER EXTENSION');
- d.add(badge('JAVA + BEDROCK',48,103),title('GeyserHeadFixer',48,205,79),title('Custom heads. Across editions.',48,271,47),
- label('Discover custom player heads automatically.',50,331,31),label('Keep a texture catalog. Register it with Geyser.',50,376,31));
- d.add(line(50,425,776,425),strong('Learn once',50,469,28),label('Persistent catalog',50,503,25),strong('Register safely',315,469,28),label('Clear startup path',315,503,25),strong('No forced kicks',570,469,28),label('Voluntary rejoin',570,503,25));
- d.add(box(836,87,715,480,Z.inset,12));
- dither(d,api,848,100,690,432);
- d.add(label('TEXTURE CATALOG',865,125,21),d.text('ILLUSTRATION',1520,125,{size:19,fill:Z.dim,anchor:'end'}));
- for(let i=0;i<3;i++){let x=917+i*194,y=224+(i===1?-23:25);d.add(d.move(head(x,y,106,i),{pos:t=>[0,7*Math.sin(TAU*t/6+i*1.4)]}));}
- d.add(box(867,410,652,116,Z.panel,10),strong('Java',890,455,25),label('Discovery',890,487,21),line(1059,468,1319,468),strong('Bedrock',1350,455,25),label('Registration',1350,487,21));
- for(let k=0;k<4;k++)d.add(d.move(rect(0,0,9,9,Z.teal,2),{pos:t=>[1062+244*((t/6+k/4)%1),464],opacity:t=>Math.sin(Math.PI*((t/6+k/4)%1))}));
- u.footer('Read-only discovery  /  Persistent texture hashes','Stock: cold restart   |   Supported fork: runtime refresh');return {d};
+ const d=api.draw.doc(1600,710,panel.alt,SIX),u=ui(d,api.draw),{box,rect,text,heading,badge}=u;
+ u.base();u.chrome('Java to Bedrock');
+ d.add(badge('PAPER + GEYSER',54,118),heading('GeyserHeadFixer',54,244,68),heading('Give Bedrock',54,336,70),heading('its heads back.',54,415,70),text('Automatic texture discovery.',58,505,37,Z.sub));
+ d.add(rect(57,558,85,5,Z.teal,2),rect(150,558,38,5,Z.dim,2),rect(196,558,20,5,Z.line,2));
+ d.add(box(716,92,836,574,Z.inset,14));dither(d,api,736,108,795,534,1);orbit(d,api,1135,388,324,195);
+ const poses=[{x:871,y:370,s:166,yaw:.52,phase:0},{x:1138,y:335,s:213,yaw:.18,phase:1.9},{x:1398,y:380,s:158,yaw:-.50,phase:3.8}];
+ poses.forEach((p,i)=>{ const degrees=t=>Math.round((p.yaw+.125*Math.sin(TAU*t/SIX+p.phase))*180/Math.PI/3)*3; const art=api.minecraft.flipbook(d,SIX,degrees,k=>cube(api,names[i],p.x,p.y,p.s,k*Math.PI/180,.31));d.add(bob(d,art,p.phase,10)); });
+ d.add(box(748,571,772,64,Z.bg,8));
+ ['Steve','Herobrine','Notch'].forEach((s,i)=>d.add(text(s,877+i*256,612,30,i===1?Z.fg:Z.sub,'middle',600)));
+ return {d};
+}
+function slot(A,x,y,w=64){return A.rect(x,y,w,w,'#27272a',5,'stroke="#52525b" stroke-width="2"')+A.rect(x+4,y+4,w-8,w-8,'#141416',3);}
+function itemGrid(d,api,x,y,name,phase,menu=false){
+ const a=api.draw,side=65,gap=8,cols=menu?5:4,rows=2;
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)d.add(slot(a,x+i*(side+gap),y+j*(side+gap),side));
+ const px=x+side+gap,py=y;
+ d.add(cube(api,name,px+side/2,py+side/2+2,40,.40,.30));
+ if(menu)d.add(cube(api,'notch',x+3*(side+gap)+side/2,y+side+gap+side/2+2,40,-.40,.30));
+ else d.add(cube(api,'herobrine',x+3*(side+gap)+side/2,y+side+gap+side/2+2,40,.40,.30));
+ d.add(d.move(a.rect(px+1,py+1,side-2,side-2,'none',5,'stroke="'+Z.teal+'" stroke-width="4"'),{opacity:t=>.3+.7*(.5+.5*Math.cos(TAU*t/SIX+phase))}));
 }
 export function discovery(panel,project,api){
- const d=api.draw.doc(1600,620,panel.alt,6),u=ui(d,api.draw); const {box,title,label,strong,badge,line,arrow,rect}=u;
- u.shell('Discovery pipeline','01 / SCAN');
- d.add(title('Your server is the catalog.',48,124,49),label('Collect the textures players actually encounter, without changing inventories.',48,166,28));
- const cols=[{x:48,w:454,title:'Observe',sub:'Paper backend'},{x:572,w:454,title:'Deduplicate',sub:'Persistent catalog'},{x:1096,w:456,title:'Register',sub:'Geyser extension'}];
- cols.forEach(c=>{d.add(box(c.x,205,c.w,320,Z.panel,12),label(c.sub,c.x+24,244,22),title(c.title,c.x+24,290,39));});
- const names=['Player inventory','Open containers / menus','Dropped items'];
- names.forEach((s,i)=>{let y=315+i*60;d.add(box(70,y,410,47,Z.inset,5),rect(87,y+15,16,16,i===0?Z.teal:Z.dim,2),label(s,119,y+32,24));});
- d.add(arrow(514,371),arrow(1037,371));
- ['a87e...be19','c340...0f82','f2b1...78ad'].forEach((s,i)=>{let y=315+i*60;d.add(box(594,y,410,47,Z.inset,5),rect(611,y+15,16,16,palettes[i][2],2),strong(s,646,y+32,23),d.text('unique',984,y+31,{size:20,fill:Z.teal,anchor:'end'}));});
- for(let i=0;i<3;i++)d.add(d.move(head(1145+i*128,370,53,i),{pos:t=>[0,4*Math.sin(TAU*t/6+i)]}));
- d.add(label('Register learned hashes',1120,482,25));
- for(let i=0;i<3;i++){d.add(d.move(rect(72,317+i*60,406,43,'none',5,'stroke="'+Z.teal+'" stroke-width="2"'),{opacity:t=>.13+.87*Math.pow(Math.max(0,Math.cos(TAU*t/6-i*TAU/3)),4)}));}
- u.footer('Bounded scanning  /  No forced chunk loads','Illustrative hashes and textures');return {d};
+ const d=api.draw.doc(1600,650,panel.alt,SIX),u=ui(d,api.draw),{box,text,heading,rect,line}=u;
+ u.base();d.add(heading('Find heads everywhere.',800,120,75,'middle'));
+ const xs=[48,558,1068],w=484;xs.forEach(x=>d.add(box(x,192,w,303,Z.panel,13)));
+ itemGrid(d,api,147,227,'steve',0);itemGrid(d,api,621,227,'herobrine',TAU/3,true);
+ d.add(box(1138,223,344,161,Z.inset,8));dither(d,api,1146,228,326,146,.85);d.add('<ellipse cx="1310" cy="358" rx="65" ry="9" fill="#27272a"/>',bob(d,cube(api,'notch',1310,293,94,.42,.32),TAU/3,8));
+ ['Inventories','Open menus','Dropped items'].forEach((s,i)=>d.add(heading(s,xs[i]+242,451,43,'middle')));
+ const pathY=521;xs.forEach(x=>d.add(line(x+242,495,x+242,pathY,Z.dim,2)));
+ d.add(line(290,pathY,1310,pathY,Z.dim,2),line(800,pathY,800,546,Z.teal,3),box(410,546,780,73,Z.inset,7),text('One persistent texture catalog',800,593,36,Z.fg,'middle',600));
+ for(let i=0;i<3;i++)d.add(d.move(rect(-3,-3,7,7,Z.teal,1),{pos:t=>[xs[i]+242+(800-(xs[i]+242))*((t/SIX+i/3)%1),pathY],opacity:t=>Math.sin(Math.PI*((t/SIX+i/3)%1))}));
+ return {d};
 }
 export function lifecycle(panel,project,api){
- const d=api.draw.doc(1600,605,panel.alt,6),u=ui(d,api.draw);const {box,title,label,strong,badge,line,arrow,rect}=u;
- u.shell('Registration lifecycle','02 / PUBLISH');
- d.add(title('Two paths. One clear boundary.',48,124,49),label('New textures follow the registration capabilities of your Geyser build.',48,165,28));
- const rows=[{y:209,h:155,tag:'STOCK GEYSER',color:Z.warn,steps:['Discover','Cold restart','Next login'],detail:'Ordinary reload and relog alone cannot rebuild the stock registry.'},{y:384,h:155,tag:'RUNTIME-REFRESH FORK',color:Z.teal,steps:['Discover','Verify new pack','Voluntary rejoin'],detail:'A compatible third-party API rebuilds and verifies a new generation.'}];
- rows.forEach((row,k)=>{
-  const {y,h,color}=row;
-  d.add(box(48,y,1504,h,Z.panel,12),badge(row.tag,70,y+20,color),label(row.detail,70,y+113,24));
-  row.steps.forEach((s,i)=>{let x=730+268*i;d.add(box(x,y+22,239,53,Z.inset,6),d.text(s,x+119,y+56,{size:23,wght:600,fill:Z.fg,anchor:'middle'}));if(i<2)d.add(line(x+239,y+48,x+268,y+48,Z.dim));d.add(d.move(rect(x+1,y+23,237,51,'none',6,'stroke="'+color+'" stroke-width="2"'),{opacity:t=>.14+.86*Math.pow(Math.max(0,Math.cos(TAU*t/6-i*TAU/3)),4)}));});
+ const d=api.draw.doc(1600,530,panel.alt,SIX),u=ui(d,api.draw),{box,text,heading,badge,arrow,rect}=u;
+ u.base();d.add(heading('Learn once. Register safely.',800,89,63,'middle'));
+ const rows=[{x:48,badge:'STOCK SAFE PATH',color:Z.warn,title:'Register at cold start',detail:'Restart Geyser, then rejoin.'},{x:812,badge:'REFRESH-CAPABLE FORK',color:Z.teal,title:'Refresh & rejoin',detail:'Verify the new pack first.'}];
+ rows.forEach((r,i)=>{
+  d.add(box(r.x,135,740,303,Z.panel,12),badge(r.badge,r.x+30,162,r.color),heading(r.title,r.x+30,255,48),text(r.detail,r.x+30,305,32,Z.sub));
+  for(let j=0;j<3;j++){
+   const x=r.x+34+j*221,y=365;
+   d.add(box(x,y,178,51,Z.inset,5),text((i===0?['Discover','Restart','Rejoin']:['Discover','Refresh','Rejoin'])[j],x+89,y+34,26,Z.fg,'middle',600));
+   if(j<2)d.add(arrow(x+181,y+25,34,Z.dim));
+   d.add(d.move(rect(x+1,y+1,176,49,'none',5,'stroke="'+r.color+'" stroke-width="3"'),{opacity:t=>.12+.88*Math.pow(Math.max(0,Math.cos(TAU*t/SIX-j*TAU/3)),4)}));
+  }
  });
- u.footer('No automatic restart or disconnect','Client rendering requires real-client validation');return {d};
+ d.add(text('No automatic disconnects.',800,492,32,Z.teal,'middle',600));return {d};
 }
 export function repair(panel,project,api){
- const d=api.draw.doc(1600,580,panel.alt,6),u=ui(d,api.draw); const {box,title,label,strong,badge,line,arrow,rect}=u;
- u.shell('Configuration repair','03 / QUICK SOLVE');
- d.add(title('Custom content disabled? Fix it in one command.',48,125,46),label('Operators get an actionable warning instead of silent failure.',48,169,28));
- d.add(box(48,204,748,302,Z.panel,12),box(820,204,732,302,Z.panel,12),rect(49,205,746,49,Z.soft,8),rect(821,205,730,49,Z.soft,8),strong('Server console / chat',73,238,24),strong('config.yml',846,238,24));
- d.add(badge('PREREQUISITE ERROR',73,275,Z.red),label('Geyser custom content is disabled.',73,343,31,Z.fg),box(73,366,696,56,Z.inset,6),strong('/ghf enable-custom-content',94,403,29,Z.teal),label('Operator or fixconfig permission required',73,465,23));
- d.add(label('gameplay:',846,303,28,Z.sub),label('enable-custom-content:',876,359,28,Z.fg));
- const x=1260;
- d.add(d.move(badge('false',x,334,Z.red),{opacity:t=>1-api.draw.inOut(api.draw.span(t,1.7,.5))+api.draw.inOut(api.draw.span(t,5.1,.5))}),d.move(badge('true',x,334,Z.ok),{opacity:t=>api.draw.inOut(api.draw.span(t,1.7,.5))*(1-api.draw.inOut(api.draw.span(t,5.1,.5)))}));
- d.add(line(846,391,1525,391),rect(846,416,13,13,Z.ok,2),label('Saves a backup; preserves other values',877,429,25),label('Cold restart Geyser to apply the setting.',846,474,25,Z.warn));
- u.footer('Permission-gated  /  Backup-preserving edit','No automatic restart');return {d};
+ const d=api.draw.doc(1600,480,panel.alt,SIX),u=ui(d,api.draw),{box,text,heading,badge,arrow,rect}=u;
+ u.base();d.add(heading('One command. Fixed config.',800,82,62,'middle'),text('Enable custom content without editing YAML manually.',800,132,34,Z.sub,'middle'));
+ d.add(box(48,171,820,251,Z.panel,12),rect(49,172,818,55,Z.soft,10),text('Server chat',75,210,31,Z.fg,'start',600),badge('DISABLED',75,249,Z.red),box(75,321,766,68,Z.inset,7),text('/ghf enable-custom-content',100,365,39,Z.teal,'start',600));
+ d.add(box(894,171,658,251,Z.panel,12),rect(895,172,656,55,Z.soft,10),text('config.yml',920,210,31,Z.fg,'start',600),text('enable-custom-content:',920,286,36,Z.sub));
+ d.add(box(920,315,254,74,Z.inset,7),box(1266,315,254,74,Z.inset,7),text('false',1047,366,44,Z.red,'middle',650),arrow(1191,352,55,Z.teal),text('true',1393,366,44,Z.ok,'middle',650));
+ d.add(d.move(rect(1268,317,250,70,'none',7,'stroke="'+Z.ok+'" stroke-width="4"'),{opacity:t=>.2+.8*Math.pow(Math.max(0,Math.cos(TAU*t/SIX)),3)}));
+ d.add(text('Backup preserved. Cold restart required.',800,457,31,Z.sub,'middle',550));return {d};
 }
