@@ -1,3 +1,27 @@
+<!-- GeyserHeadFixer marketing showcase: generated with Blockstage. -->
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/marketing/still/hero.png">
+  <img src="docs/marketing/webp/hero.webp" width="100%" alt="GeyserHeadFixer: discover custom heads, keep a persistent catalog, register for Bedrock. Stock requires a cold restart; supported forks can refresh at runtime.">
+</picture>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/marketing/still/discovery.png">
+  <img src="docs/marketing/webp/discovery.webp" width="100%" alt="Three-stage discovery pipeline: inventories, open menus and dropped items are scanned, deduplicated into a persistent hash catalog, then registered by Geyser.">
+</picture>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/marketing/still/lifecycle.png">
+  <img src="docs/marketing/webp/lifecycle.webp" width="100%" alt="Stock Geyser needs a cold restart then next login; compatible runtime-refresh forks verify a new generation before voluntary rejoin.">
+</picture>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/marketing/still/repair.png">
+  <img src="docs/marketing/webp/repair.webp" width="100%" alt="Operator warning for disabled Geyser custom content; /ghf enable-custom-content safely enables the setting, preserves a backup and requires a cold restart.">
+</picture>
+
+<!-- Original project documentation follows unchanged. -->
+
 # GeyserHeadFixer
 
 Discover the player-head textures actually used on a Java server, keep a persistent deduplicated catalog, and register them for Geyser's Bedrock players automatically.

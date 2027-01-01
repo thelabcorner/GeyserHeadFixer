@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "name": "GeyserHeadFixer",
+  "accent": "#5eead4",
+  "budgetKiB": 1900,
+  "panels": [
+    {
+      "id": "hero",
+      "alt": "GeyserHeadFixer: discover custom heads, keep a persistent catalog, register for Bedrock. Stock requires a cold restart; supported forks can refresh at runtime.",
+      "evidence": [
+        {
+          "file": "paper-plugin/src/main/java/dev/xhue/geyserheadfixer/paper/DiscoveryScanner.java",
+          "contains": "engine.observe"
+        },
+        {
+          "file": "geyser-extension/src/main/java/dev/xhue/geyserheadfixer/extension/RefreshController.java",
+          "contains": "pending cold restart"
+        }
+      ],
+      "type": "custom",
+      "module": "panels.mjs",
+      "export": "hero",
+      "fps": 12,
+      "quality": 90
+    },
+    {
+      "id": "discovery",
+      "alt": "Three-stage discovery pipeline: inventories, open menus and dropped items are scanned, deduplicated into a persistent hash catalog, then registered by Geyser.",
+      "evidence": [
+        {
+          "file": "paper-plugin/src/main/java/dev/xhue/geyserheadfixer/paper/DiscoveryScanner.java",
+          "contains": "Source.OPEN_INVENTORY"
+        },
+        {
+          "file": "paper-plugin/src/main/java/dev/xhue/geyserheadfixer/paper/DiscoveryScanner.java",
+          "contains": "Source.DROPPED_ITEM"
+        },
+        {
+          "file": "core/src/main/java/dev/xhue/geyserheadfixer/core/CatalogEngine.java",
+          "contains": "catalog.observe"
+        }
+      ],
+      "type": "custom",
+      "module": "panels.mjs",
+      "export": "discovery",
+      "fps": 12,
+      "quality": 90
+    },
+    {
+      "id": "lifecycle",
+      "alt": "Stock Geyser needs a cold restart then next login; compatible runtime-refresh forks verify a new generation before voluntary rejoin.",
+      "evidence": [
+        {
+          "file": "geyser-extension/src/main/java/dev/xhue/geyserheadfixer/extension/RefreshController.java",
+          "contains": "pending cold restart"
+        },
+        {
+          "file": "geyser-extension/src/main/java/dev/xhue/geyserheadfixer/extension/RefreshController.java",
+          "contains": "readyHashes().containsAll(plan.hashes())"
+        },
+        {
+          "file": "geyser-extension/src/main/java/dev/xhue/geyserheadfixer/extension/RefreshController.java",
+          "contains": "Rejoin to see them."
+        }
+      ],
+      "type": "custom",
+      "module": "panels.mjs",
+      "export": "lifecycle",
+      "fps": 12,
+      "quality": 90
+    },
+    {
+      "id": "repair",
+      "alt": "Operator warning for disabled Geyser custom content; /ghf enable-custom-content safely enables the setting, preserves a backup and requires a cold restart.",
+      "evidence": [
+        {
+          "file": "paper-plugin/src/main/java/dev/xhue/geyserheadfixer/paper/PrerequisiteMessages.java",
+          "contains": "/ghf enable-custom-content"
+        },
+        {
+          "file": "paper-plugin/src/main/java/dev/xhue/geyserheadfixer/paper/PrerequisiteMessages.java",
+          "contains": "Backup saved."
+        },
+        {
+          "file": "paper-plugin/src/main/java/dev/xhue/geyserheadfixer/paper/PrerequisiteMessages.java",
+          "contains": "Cold restart Geyser; reload is not enough."
+        }
+      ],
+      "type": "custom",
+      "module": "panels.mjs",
+      "export": "repair",
+      "fps": 12,
+      "quality": 90
+    }
+  ]
+}
