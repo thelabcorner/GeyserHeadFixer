@@ -8,7 +8,7 @@ commands:
   geyserheadfixer:
     description: Inspect or manage learned custom skulls
     aliases: [ghf]
-    usage: /geyserheadfixer <status|scan|export|import|pin|unpin|exclude|include>
+    usage: /geyserheadfixer <status|scan|export|import|pin|unpin|exclude|include|enable-custom-content>
     permission: geyserheadfixer.status
 permissions:
   geyserheadfixer.status:
@@ -17,3 +17,12 @@ permissions:
     default: op
     children:
       geyserheadfixer.status: true
+      geyserheadfixer.notify: true
+      geyserheadfixer.fixconfig: true
+  geyserheadfixer.notify:
+    default: op
+  geyserheadfixer.fixconfig:
+    default: op
+    children:
+      geyserheadfixer.status: true
+      geyserheadfixer.notify: true

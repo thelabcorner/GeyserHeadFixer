@@ -15,6 +15,7 @@ import java.util.function.Function;
 public final class HeadFixerPlugin extends JavaPlugin implements TabExecutor {
     private CatalogEngine engine;
     private DiscoveryScanner scanner;
+    private PaperPrerequisiteMonitor prerequisite;
     private final Map<UUID,Long> lastNotice=new HashMap<>();
     private boolean pendingNotice;
     private long cooldown;
@@ -31,6 +32,7 @@ public final class HeadFixerPlugin extends JavaPlugin implements TabExecutor {
             if(getConfig().getBoolean("discovery.resolve-dynamic-profiles",false))getLogger().warning("Dynamic profile resolution is not implemented; unresolved profiles are skipped.");
             scanner=new DiscoveryScanner(this,engine,DiscoveryConfig.read(getConfig()),this::maybeNotify);
             scanner.start();
+            prerequisite=new PaperPrerequisiteMonitor(this);prerequisite.start();
             Objects.requireNonNull(getCommand("geyserheadfixer")).setExecutor(this);
             Objects.requireNonNull(getCommand("geyserheadfixer")).setTabCompleter(this);
             getLogger().info("Learning head textures. Install the companion Geyser extension to register the catalog on cold startup.");
@@ -64,9 +66,11 @@ public final class HeadFixerPlugin extends JavaPlugin implements TabExecutor {
             sender.sendMessage("GeyserHeadFixer: discovered="+status.detected()+" queued="+status.queued()+" overflow="+status.overflow()+" capacity-rejected="+status.excludedByCapacity());
             sender.sendMessage(scanner.stats());
             sender.sendMessage("Stock registration: cold Geyser startup; client activation not inferred from discovery.");
+            if(prerequisite!=null)sender.sendMessage(prerequisite.status());
             if(!status.lastError().isEmpty())sender.sendMessage("Catalog writer reports an error; see server log.");
             return true;
         }
+        if(verb.equals("enable-custom-content")){if(prerequisite!=null)prerequisite.repair(sender);return true;}
         if(!sender.hasPermission("geyserheadfixer.admin")){sender.sendMessage("Permission denied.");return true;}
         switch(verb){
             case "scan" -> {scanner.requestScan();sender.sendMessage("Budgeted scan queued.");}
@@ -88,9 +92,12 @@ public final class HeadFixerPlugin extends JavaPlugin implements TabExecutor {
     }
     @Override public List<String> onTabComplete(CommandSender sender,Command command,String alias,String[] args){
         if(args.length!=1)return List.of();
-        return (sender.hasPermission("geyserheadfixer.admin")?List.of("status","scan","export","import","pin","unpin","exclude","include"):List.of("status")).stream().filter(s->s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        var choices=new ArrayList<>(sender.hasPermission("geyserheadfixer.admin")?List.of("status","scan","export","import","pin","unpin","exclude","include"):List.of("status"));
+        if(PaperPrerequisiteMonitor.canFix(sender))choices.add("enable-custom-content");
+        return choices.stream().filter(s->s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
     }
     @Override public void onDisable(){
+        if(prerequisite!=null)prerequisite.close();
         if(scanner!=null)scanner.close();
         if(engine!=null)try{engine.close();}catch(IOException e){getLogger().severe("Catalog close failed: "+e.getMessage());}
         lastNotice.clear();
