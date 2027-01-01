@@ -1,0 +1,56 @@
+# GeyserHeadFixer
+
+Discover the player-head textures actually used on a Java server, keep a persistent deduplicated catalog, and register them for Geyser's Bedrock players automatically.
+
+## What works
+
+- Paper scanner: every online player's inventory (including hotbar, armor and offhand), opened inventories and plugin menus exposed through Bukkit, dropped items in loaded chunks; optional shallow nested storage/placed-head observation. Event hints and bounded reconciliation, no forced chunk loads or inventory writes.
+- Core catalog: canonical Mojang texture hashes, bounded ingestion, duplicate coalescing, cap, pin/exclude, exclusive writer, atomic persisted snapshots and last-good backup. No player/profile identity saved.
+- Geyser extension: consumes learned catalogs at genuine skull registration events, supports multiple backend catalog files, preserves prior submitted set if a configured source disappears/corrupts, persists a receipt distinct from client readiness.
+- Official stock Geyser: automatically learns new heads and registers on the next **cold Geyser startup**. A simple relog or ordinary Geyser reload does not regenerate the stock registry on build 1360.
+- Optional generation-safe runtime-refresh fork: detects public refreshCustomContent API reflectively, prefers scoped SKULLS (includes item/block/resource-pack dependencies), coalesces/throttles writes, verifies exact published hashes and skull-pack assets, and tells stale Bedrock sessions to voluntarily rejoin. Does not disconnect or transfer anyone.
+- Separate stock lab artifact: one-shot, opt-in, loopback-only experiment on exact official build 1360. **Do not deploy it to production.** It demonstrated in-place skull registry/pack rebuild with zero Bedrock sessions, retaining an admission fence. It is not generation-safe for connected players.
+
+## Install (stock or supported fork)
+
+1. Put `paper-plugin/build/libs/GeyserHeadFixer-Paper-0.1.0-SNAPSHOT.jar` in the Java backend's `plugins/`.
+2. Put `geyser-extension/build/libs/GeyserHeadFixer-Extension-0.1.0-SNAPSHOT.jar` in the Geyser host's `extensions/`. On Geyser-Spigot this is `plugins/Geyser-Spigot/extensions/`. Do not install thin jars or the stock-lab artifact.
+3. Ensure Geyser custom content is enabled. For same-server Geyser-Spigot the default extension catalog path is `plugins/GeyserHeadFixer/catalog.json` relative to the process working directory. For proxy/standalone use a read-only shared/mounted path for each backend; no network listener or unauthenticated ingress is added.
+4. First boot with no learned hashes registers none. Seed manually if needed via Paper `/ghf import` (configured HeadDB register-geyser.txt source), then stop/start Geyser. On the fork, after the first genuine registration event, late catalog changes can be refreshed while Java continues running. Do not independently export AND event-register the same JSON into custom_mappings unless intentionally coordinating ownership.
+
+Geyser extension refresh config:
+```yaml
+registration:
+  enabled: true
+  max-active-heads: 1000
+  max-new-per-generation: 100
+  verify-registry-presence: true
+refresh:
+  enabled: true
+  scoped-skulls: true
+  poll-seconds: 15
+  cooldown-seconds: 300
+  notify-pending: true
+  notify-ready: true
+```
+On stock, refresh-enabled means detect pending changes and communicate the restart prerequisite, not direct stock mutation. On a fork exposing the public completion API, it executes generation-aware refresh. Full refresh can be explicitly selected by setting scoped-skulls false; scoped fallback occurs only when the overload is unavailable, never after a failing/ambiguous refresh call. The runtime fork is third-party and not officially supported by GeyserMC.
+
+## Commands
+
+Paper: `/ghf status`, `scan`, `export`, `import`, `pin <hash>`, `unpin <hash>`, `exclude <hash>`, `include <hash>`. Status permission geyserheadfixer.status; mutating catalog/admin commands geyserheadfixer.admin (op default). Import path is configured, not arbitrary user command path. Export stays in the plugin data folder; it never modifies Geyser mappings.
+
+Geyser extension: `/geyserheadfixer status` and `/geyserheadfixer refresh` (respects cooldown, asynchronous, no forced kicks). Status distinguishes submitted hashes, presence in the registry and published-generation verification; no promise of actual client rendering. Enable notify-ready only for generation-safe API. Stock pending notices go exclusively to Geyser connections and explain cold restart; ready messages only to stale Bedrock sessions after exact pack+registry verification. No automatic restart or transfer.
+
+## Build
+
+Using Java 25 and Gradle 9.8.1:
+```powershell
+gradle build --no-daemon --max-workers=2 --console=plain
+```
+Use --offline only when dependencies have already been cached. Paper compile target 26.3.build.278-stable, Geyser API 2.13.0-SNAPSHOT, core/extension Java 21 bytecode and Paper Java 25. Tests JUnit. Runtime dependencies shaded/relocated. No Minecraft server launches during ordinary build.
+
+## Support boundaries
+
+Packet-only menus invisible to Bukkit, offline player data, deep nested unopened containers, dynamic profile lookup and placed heads in existing unloaded chunks are not covered. Dynamic profile resolution is disabled/unimplemented; unresolved profiles skipped. Paper 26.3 runtime tested; other Paper/Spigot/Folia versions not promised. Official Geyser and tested fork expect Java 26.4.1, so actual Bedrock players joining a 26.3 backend need compatible ViaVersion; client render/login was not tested in the loopback-only fixture. Current packet/GUI and Bedrock notification UX remain real-client acceptance gates. No production server has been modified.
+
+See [PLAN.md](PLAN.md), [runtime refresh research](docs/RUNTIME-REFRESH-RESEARCH.md), and [validation](docs/VALIDATION.md) for detailed mechanism, source pins, tests and limitations. StockLab is an isolated research artifact whose reflection is not part of the supported Paper/Geyser extension.

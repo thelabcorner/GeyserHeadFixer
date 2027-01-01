@@ -1,0 +1,15 @@
+plugins { id 'com.gradleup.shadow' }
+dependencies {
+  implementation project(':core')
+  compileOnly 'io.papermc.paper:paper-api:26.3.build.278-stable'
+  compileOnly 'org.geysermc.geyser:api:2.13.0-SNAPSHOT'
+}
+processResources { filesMatching('plugin.yml') { expand(version: project.version) } }
+shadowJar {
+  archiveBaseName = 'GeyserHeadFixer-Paper'
+  archiveClassifier = ''
+  relocate 'com.google.gson', 'dev.xhue.geyserheadfixer.internal.gson'
+  exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+}
+jar { archiveClassifier = 'thin' }
+assemble.dependsOn shadowJar

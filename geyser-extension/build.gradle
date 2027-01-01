@@ -1,0 +1,17 @@
+plugins { id 'com.gradleup.shadow' }
+dependencies {
+  implementation project(':core')
+  implementation 'org.yaml:snakeyaml:2.7'
+  compileOnly 'org.geysermc.geyser:api:2.13.0-SNAPSHOT'
+  testImplementation 'org.geysermc.geyser:api:2.13.0-SNAPSHOT'
+}
+processResources { filesMatching('extension.yml') { expand(version: project.version) } }
+shadowJar {
+  archiveBaseName = 'GeyserHeadFixer-Extension'
+  archiveClassifier = ''
+  relocate 'com.google.gson', 'dev.xhue.geyserheadfixer.internal.gson'
+  relocate 'org.yaml.snakeyaml', 'dev.xhue.geyserheadfixer.internal.yaml'
+  exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+}
+jar { archiveClassifier = 'thin' }
+assemble.dependsOn shadowJar

@@ -1,0 +1,3 @@
+dependencies { compileOnly 'org.geysermc.geyser:api:2.13.0-SNAPSHOT' }
+processResources { filesMatching('extension.yml') { expand(version: project.version) } }
+jar { archiveBaseName = 'GeyserHeadFixer-StockLab-DO-NOT-DEPLOY' }

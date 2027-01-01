@@ -1,0 +1,24 @@
+discovery:
+  enabled: true
+  player-inventories: true
+  open-inventories: true
+  dropped-items: true
+  nested-storage: false
+  nested-max-items: 128
+  placed-skulls: false
+  resolve-dynamic-profiles: false
+  slots-per-tick: 256
+  soft-tick-budget-ms: 0.5
+  reconcile-open-seconds: 3
+  reconcile-players-seconds: 20
+  reconcile-ground-seconds: 10
+  max-tracked-ground-items: 20000
+catalog:
+  max-entries: 10000
+  queue-capacity: 8192
+  flush-seconds: 5
+# Import is explicit using /ghf import. Relative to the server working directory.
+headdb-import: plugins/HeadDB/register-geyser.txt
+notifications:
+  pending: false
+  cooldown-seconds: 120

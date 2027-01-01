@@ -1,0 +1,6 @@
+id: geyserheadfixerstocklab
+name: GeyserHeadFixerStockLab
+main: dev.xhue.geyserheadfixer.stocklab.StockLabExtension
+api: 2.13.0
+version: '${version}'
+authors: [thelabcorner]

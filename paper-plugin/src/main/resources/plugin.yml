@@ -1,0 +1,19 @@
+name: GeyserHeadFixer
+main: dev.xhue.geyserheadfixer.paper.HeadFixerPlugin
+version: '${version}'
+api-version: '26.3'
+description: Discover custom skulls on Java servers for Geyser registration.
+softdepend: [Geyser-Spigot, floodgate]
+commands:
+  geyserheadfixer:
+    description: Inspect or manage learned custom skulls
+    aliases: [ghf]
+    usage: /geyserheadfixer <status|scan|export|import|pin|unpin|exclude|include>
+    permission: geyserheadfixer.status
+permissions:
+  geyserheadfixer.status:
+    default: op
+  geyserheadfixer.admin:
+    default: op
+    children:
+      geyserheadfixer.status: true

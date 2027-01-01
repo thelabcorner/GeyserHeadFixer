@@ -1,0 +1,6 @@
+id: geyserheadfixer
+name: GeyserHeadFixer
+main: dev.xhue.geyserheadfixer.extension.HeadFixerExtension
+api: 2.13.0
+version: '${version}'
+authors: [thelabcorner]

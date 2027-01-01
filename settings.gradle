@@ -1,0 +1,3 @@
+pluginManagement { repositories { gradlePluginPortal(); mavenCentral() } }
+rootProject.name = 'GeyserHeadFixer'
+include 'core', 'paper-plugin', 'geyser-extension', 'stock-lab'

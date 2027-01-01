@@ -1,0 +1,27 @@
+plugins {
+  id 'base'
+  id 'com.gradleup.shadow' version '9.6.1' apply false
+}
+allprojects {
+  group = 'dev.xhue.geyserheadfixer'
+  version = '0.1.0-SNAPSHOT'
+  repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+    maven { url = 'https://repo.opencollab.dev/main/' }
+    maven { url = 'https://repo.opencollab.dev/maven-snapshots/' }
+    maven { url = 'https://repo.opencollab.dev/maven-releases/' }
+  }
+}
+subprojects {
+  apply plugin: 'java-library'
+  java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+  tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = project.name == 'paper-plugin' ? 25 : 21 }
+  dependencies {
+    testImplementation platform('org.junit:junit-bom:5.14.5')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+  }
+  tasks.withType(Test).configureEach { useJUnitPlatform() }
+}
+tasks.named('build') { dependsOn subprojects.collect { it.tasks.named('build') } }

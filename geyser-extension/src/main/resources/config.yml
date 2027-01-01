@@ -1,0 +1,18 @@
+# Relative paths resolve against the Geyser process working directory.
+# For Paper + Geyser-Spigot, this default points to the Paper scanner's catalog.
+catalog-paths:
+  - plugins/GeyserHeadFixer/catalog.json
+registration:
+  enabled: true
+  max-active-heads: 1000
+  max-new-per-generation: 100
+  verify-registry-presence: true
+# Requires an explicit generation-safe refresh API (e.g. the runtime-refresh fork).
+# On stock Geyser it only detects pending content and never invokes internal populators.
+refresh:
+  enabled: true
+  scoped-skulls: true
+  poll-seconds: 15
+  cooldown-seconds: 300
+  notify-pending: true
+  notify-ready: true
