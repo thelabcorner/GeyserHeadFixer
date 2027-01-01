@@ -17,16 +17,17 @@ final class RefreshController implements AutoCloseable {
     private final Supplier<ExtensionConfig> config;
     private final GenerationLedger ledger;
     private final GeyserApi api;
+    private final StockRefresh stock;
     private final ScheduledExecutorService worker;
     private final AtomicBoolean closed=new AtomicBoolean();
     private final AtomicBoolean busy=new AtomicBoolean();
     private volatile StartupRegistration.Plan stagedPlan;
     private volatile String mode="stock-startup",outcome="waiting";
-    private String lastPendingDigest="",lastPendingNoticeDigest="";
+    private String lastPendingDigest="",lastPendingNoticeDigest="",lastStockOutcome="";
     private long nextAttempt, nextPendingNotice;
     private int failures;
     RefreshController(HeadFixerExtension owner,Supplier<ExtensionConfig> cfg,Path receipt,GeyserApi api){
-        this.owner=owner;config=cfg;ledger=new GenerationLedger(receipt);this.api=api;
+        this.owner=owner;config=cfg;ledger=new GenerationLedger(receipt);this.api=api;stock=new StockRefresh(owner,api);
         worker=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"GeyserHeadFixer-refresh");t.setDaemon(true);return t;});
     }
     void start(){
@@ -35,6 +36,9 @@ final class RefreshController implements AutoCloseable {
     }
     StartupRegistration.Plan stagedPlan(){return stagedPlan;}
     Status status(){return new Status(mode,busy.get(),outcome);}
+    boolean stockFenced(){return stock.fenced();}
+    void beforeReload(){stock.beforeReload();}
+    void afterReload(){stock.afterReload();}
     void wake(){if(!closed.get())try{worker.execute(this::checkSafely);}catch(RejectedExecutionException ignored){}}
     private void checkSafely(){
         if(closed.get()||busy.get())return;
@@ -43,13 +47,34 @@ final class RefreshController implements AutoCloseable {
     private void check()throws IOException{
         var cfg=config.get();if(cfg==null||!cfg.enabled()||!cfg.refreshEnabled())return;
         if(!owner.hasDefinitionEvent()){outcome="No skull definition event observed; check Geyser custom-content settings";return;}
-        var capability=RefreshApiBridge.detect(api,cfg.scoped());mode=capability.map(RefreshApiBridge::mode).orElse("stock-startup");
+        var capability=RefreshApiBridge.detect(api,cfg.scoped());mode=capability.map(RefreshApiBridge::mode).orElse(cfg.experimentalStock()?"experimental-stock":"stock-startup");
         if(nextAttempt!=0&&System.nanoTime()-nextAttempt<0)return;
         var previous=ledger.load();
         var plan=StartupRegistration.prepare(cfg.catalogs(),previous,cfg.cap(),cfg.maxNew());
         if(plan.fallback()){outcome="catalog unavailable; preserving last receipt";return;}
-        if(plan.hashes().equals(previous.submitted())){outcome="no new admitted hashes";return;}
+        if(plan.hashes().equals(previous.submitted())){if(!outcome.startsWith("verified experimental stock refresh"))outcome="no new admitted hashes";return;}
         if(capability.isEmpty()){
+            if(cfg.experimentalStock()&&busy.compareAndSet(false,true)){
+                mode="experimental-stock";
+                try{
+                    outcome="checking experimental idle stock refresh";
+                    var result=stock.refresh(plan,previous,ledger);
+                    outcome=result.message();
+                    if(result.published()){owner.published(result.view(),result.plan());failures=0;}
+                    if(result.coldRestart()){
+                        failures++;
+                        // Never send an optimistic rejoin message from this path. A failed stock
+                        // attempt requires a full cold restart even when the persisted receipt is intact.
+                        if(cfg.notifyPending()&&!stock.fenced()&&!outcome.equals(lastStockOutcome))notifyPending();
+                    }
+                    if(result.published()||!outcome.equals(lastStockOutcome))owner.logger().info("GeyserHeadFixer experimental stock: "+outcome);
+                    lastStockOutcome=outcome;
+                }finally{
+                    busy.set(false);
+                    nextAttempt=System.nanoTime()+TimeUnit.SECONDS.toNanos(Math.min(3600L,(long)cfg.cooldownSeconds()*(1L<<Math.min(failures,6))));
+                }
+                return;
+            }
             mode="stock-startup";outcome="pending cold restart";
             String digest=RegistrationPlanner.digest(plan.hashes());
             if(!digest.equals(lastPendingDigest)){

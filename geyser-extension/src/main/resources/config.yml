@@ -8,7 +8,7 @@ registration:
   max-new-per-generation: 100
   verify-registry-presence: true
 # Requires an explicit generation-safe refresh API (e.g. the runtime-refresh fork).
-# On stock Geyser it only detects pending content and never invokes internal populators.
+# Stock Geyser defaults to cold startup; the opt-in experimental path is exact-build gated.
 refresh:
   enabled: true
   scoped-skulls: true
@@ -16,3 +16,8 @@ refresh:
   cooldown-seconds: 300
   notify-pending: true
   notify-ready: true
+
+  # Exact official b1360 only; built-in signaling, no other extensions/custom mappings,
+  # additive updates at zero Bedrock peers. Real client rendering is unverified.
+  # A failure after registry mutation holds admission closed until a cold restart.
+  experimental-stock: false
