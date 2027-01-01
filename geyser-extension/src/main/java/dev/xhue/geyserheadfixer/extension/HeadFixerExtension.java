@@ -5,6 +5,9 @@ import org.geysermc.event.subscribe.Subscribe;
 import org.geysermc.geyser.api.command.Command;
 import org.geysermc.geyser.api.command.CommandSource;
 import org.geysermc.geyser.api.event.lifecycle.*;
+import org.geysermc.geyser.api.event.bedrock.SessionJoinEvent;
+import org.geysermc.geyser.api.event.bedrock.SessionDisconnectEvent;
+import org.geysermc.geyser.api.util.TriState;
 import org.geysermc.geyser.api.event.lifecycle.GeyserDefineCustomSkullsEvent.SkullTextureType;
 import org.geysermc.geyser.api.extension.Extension;
 import java.io.IOException;
@@ -20,6 +23,7 @@ public final class HeadFixerExtension implements Extension {
     private volatile int registryPresent=-1;
     private volatile boolean defined;
     private volatile RefreshController controller;
+    private volatile ExtensionPrerequisiteMonitor prerequisite;
     private volatile String health="Waiting for skull registration event";
     @Subscribe public void preInitialize(GeyserPreInitializeEvent event){loadConfig();}
     private synchronized void loadConfig(){
@@ -54,11 +58,20 @@ public final class HeadFixerExtension implements Extension {
         }catch(IOException|RuntimeException e){health="Registration skipped; prior receipt retained";logger().warning("GeyserHeadFixer: "+e.getMessage());}
     }
     @Subscribe public synchronized void postInitialize(GeyserPostInitializeEvent event){
-        inspectRegistry();
+        if(prerequisite==null)prerequisite=new ExtensionPrerequisiteMonitor(this,geyserApi());
+        checkPrerequisite();
         if(controller==null){controller=new RefreshController(this,()->config,dataFolder().resolve("submitted.json"),geyserApi());controller.start();}
     }
     @Subscribe public synchronized void shutdown(GeyserShutdownEvent event){if(controller!=null){controller.close();controller=null;}}
-    boolean hasDefinitionEvent(){return defined;}
+    boolean hasDefinitionEvent(){return defined&&(prerequisite==null||prerequisite.state()!=GeyserPrerequisite.State.DISABLED);}
+    private void checkPrerequisite(){
+        if(prerequisite!=null){prerequisite.check();if(prerequisite.state()==GeyserPrerequisite.State.DISABLED){health=GeyserPrerequisite.ERROR+" "+GeyserPrerequisite.RESTART;return;}}
+        if(!defined){health="No skull definition event observed; cold restart Geyser after enabling custom content.";return;}
+        inspectRegistry();
+    }
+    @Subscribe public void playerJoin(SessionJoinEvent event){var monitor=prerequisite;if(monitor!=null)monitor.join(event.connection());}
+    @Subscribe public void playerLeave(SessionDisconnectEvent event){var monitor=prerequisite;if(monitor!=null)monitor.leave(event.connection());}
+    @Subscribe public void permissions(GeyserRegisterPermissionsEvent event){event.register(GeyserPrerequisite.NOTIFY_PERMISSION,TriState.NOT_SET);}
     void published(RefreshApiBridge.View current,StartupRegistration.Plan plan){
         submitted=List.copyOf(plan.hashes());digest=RegistrationPlanner.digest(submitted);deferred=plan.deferred();
         registryPresent=(int)submitted.stream().filter(current.registered()::contains).count();
@@ -67,7 +80,7 @@ public final class HeadFixerExtension implements Extension {
     @Subscribe public void postReload(GeyserPostReloadEvent event){
         loadConfig();
         // Stock Geyser reload may not fire the skull-definition event; no fake event or readiness claim.
-        inspectRegistry();
+        checkPrerequisite();
         logger().info("GeyserHeadFixer config reloaded. New hashes wait for the next genuine skull-definition event.");
     }
     private void inspectRegistry(){
@@ -95,6 +108,9 @@ public final class HeadFixerExtension implements Extension {
                 var ctrl=controller;if(ctrl!=null){var status=ctrl.status();source.sendMessage("Refresh mode="+status.mode()+" in-flight="+status.inFlight()+" outcome="+status.lastOutcome());}
                 if(!digest.isEmpty())source.sendMessage("Submission digest: "+digest.substring(0,12));
             }).build());
+        event.register(Command.builder(this).source(CommandSource.class).name("enable-custom-content")
+            .description("Enable Geyser custom content on disk; cold restart required").permission(GeyserPrerequisite.FIX_PERMISSION,TriState.NOT_SET)
+            .executor((source,command,args)->{var monitor=prerequisite;if(monitor==null){source.sendMessage("Geyser config monitor is not ready.");return;}monitor.repair(source);}).build());
         event.register(Command.builder(this).source(CommandSource.class).name("refresh")
             .description("Check for pending learned skulls (respects refresh cooldown)").permission("geyserheadfixer.refresh")
             .executor((source,command,args)->{var ctrl=controller;if(ctrl==null){source.sendMessage("Refresh controller not ready.");return;}ctrl.wake();source.sendMessage("Refresh check queued. See status; no clients are forcibly disconnected.");}).build());

@@ -1,5 +1,11 @@
 # Validation (2027-01-01 UTC)
 
+## Geyser prerequisite repair (2027-01-01)
+
+- Paper 26.3 build 278 and official Geyser 2.13.0-b1360, disposable loopback fixture only. Set gameplay.enable-custom-content to false before cold startup. The extension produced an actual ERROR-level console diagnostic; the Paper status reported disabled.
+- Executed the Paper and Geyser extension repair commands in separate disabled-startup runs. Each changed exactly the expected boolean and left every other config character unchanged, with a separate original-byte backup. Repeating the command when already enabled made no additional backup. The running Geyser state remained disabled after the disk repair; no restart, reload, or disconnection was requested by either command.
+- The full build passed 75 tests, including the runtime boolean probe, operator/permission gating, malformed and duplicate YAML refusal, alias safety, Unicode/CRLF/BOM handling, exact one-scalar rewrite, backup/idempotence, concurrent repair lock, and Java chat component/click-action checks. The supplied chat design validator checked a 15-string preview: 0 errors, 0 warnings. No real player client was connected, so in-game rendering and click behavior remain client acceptance checks.
+
 ## Toolchain / build
 Temurin 25.0.5.1; Gradle 9.8.1. Offline build against cached Paper 26.3.build.278-stable and Geyser API 2.13.0-SNAPSHOT. Core tests cover static profile URL validation, coalescing, admission, multi-backend merge, atomic durability, writer exclusion, malformed catalog and receipt, external mutation and backup protection, runtime admission concurrency, generation leases, conditional ready notices, startup staged submission and fork capability detection/pack evidence. Separate lab artifact builds.
 
