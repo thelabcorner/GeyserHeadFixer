@@ -1,11 +1,11 @@
 // Blockstage recipe: original composition, local game/profile texture inputs only.
 const Z={bg:'#09090b',panel:'#18181b',inset:'#101012',line:'#303036',soft:'#27272a',fg:'#fafafa',sub:'#a1a1aa',dim:'#71717a',teal:'#5eead4',ok:'#86efac',warn:'#fbbf24',red:'#fca5a5'};
-const TAU=2*Math.PI, SIX=6, names=['steve','herobrine','notch'];
+const TAU=2*Math.PI, SIX=6, names=['xhue','herobrine','notch'];
 const pt=p=>p.map(n=>n.toFixed(2)).join(' ');
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const tint=(rgba,k)=>'#'+rgba.slice(0,3).map(v=>Math.min(255,Math.round(v*k)).toString(16).padStart(2,'0')).join('');
 function cube(api,name,cx,cy,size,yaw=.45,elev=.30){
- if(!process.env.BLOCKSTAGE_SKINS)throw Error('Provide private skin inputs using --skins.');
+ if(!process.env.BLOCKSTAGE_SKINS)throw Error('Provide local skin inputs using --skins.');
  const png=api.minecraft.skin('heads/'+name);
  // Java 8x8x8 head and 9x9x9 outer layer, standard skin UVs. True orthographic geometry.
  const eye=[Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev)],dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),scale=size/8;
@@ -67,7 +67,7 @@ export function hero(panel,project,api){
  const poses=[{x:871,y:370,s:166,yaw:.52,phase:0},{x:1138,y:335,s:213,yaw:.18,phase:1.9},{x:1398,y:380,s:158,yaw:-.50,phase:3.8}];
  poses.forEach((p,i)=>{ const degrees=t=>Math.round((p.yaw+.125*Math.sin(TAU*t/SIX+p.phase))*180/Math.PI/3)*3; const art=api.minecraft.flipbook(d,SIX,degrees,k=>cube(api,names[i],p.x,p.y,p.s,k*Math.PI/180,.31));d.add(bob(d,art,p.phase,10)); });
  d.add(box(748,571,772,64,Z.bg,8));
- ['Steve','Herobrine','Notch'].forEach((s,i)=>d.add(text(s,877+i*256,612,30,i===1?Z.fg:Z.sub,'middle',600)));
+ ['xHue','Herobrine','Notch'].forEach((s,i)=>d.add(text(s,877+i*256,612,30,i===1?Z.fg:Z.sub,'middle',600)));
  return {d};
 }
 function slot(A,x,y,w=64){return A.rect(x,y,w,w,'#27272a',5,'stroke="#52525b" stroke-width="2"')+A.rect(x+4,y+4,w-8,w-8,'#141416',3);}
@@ -79,6 +79,29 @@ function itemGrid(d,api,x,y,name,phase,menu=false){
  if(menu)d.add(cube(api,'notch',x+3*(side+gap)+side/2,y+side+gap+side/2+2,40,-.40,.30));
  else d.add(cube(api,'herobrine',x+3*(side+gap)+side/2,y+side+gap+side/2+2,40,.40,.30));
  d.add(d.move(a.rect(px+1,py+1,side-2,side-2,'none',5,'stroke="'+Z.teal+'" stroke-width="4"'),{opacity:t=>.3+.7*(.5+.5*Math.cos(TAU*t/SIX+phase))}));
+}
+export function beforeAfter(panel,project,api){
+ const d=api.draw.doc(1600,635,panel.alt,SIX),u=ui(d,api.draw),{box,text,heading,rect,line,arrow}=u;
+ u.base();d.add(heading('Same inventory. Real textures.',800,89,61,'middle'));
+ const sections=[{x:48,title:'Before',desc:'Unregistered textures',col:Z.red,after:false},{x:827,title:'After',desc:'Registered textures',col:Z.teal,after:true}];
+ const skinSet=['xhue','herobrine','notch','alex','ari','efe','kai','makena','noor','sunny','zuri','steve'];
+ const side=67,gap=6;
+ for(const r of sections){
+  d.add(box(r.x,128,725,432,Z.panel,12));
+  d.add(rect(r.x+25,155,15,15,r.col,2),heading(r.title,r.x+54,184,46),text(r.desc,r.x+26,222,30,Z.sub));
+  const gx=r.x+37,gy=258;
+  for(let j=0;j<3;j++)for(let i=0;i<9;i++){
+   const px=gx+i*(side+gap),py=gy+j*(side+gap),name=r.after?skinSet[(i+j*5)%skinSet.length]:'steve';
+   d.add(slot(api.draw,px,py,side),cube(api,name,px+side/2,py+side/2+1,43,.43,.28));
+  }
+  if(r.after){
+   // Subtle scan travels over the already-textured grid; the first and final frames show the full contrast.
+   const w=side*9+gap*8;
+   d.add(d.move(rect(-2,0,4,side*3+gap*2,Z.teal,2),{pos:t=>[gx+w*(.5-.5*Math.cos(TAU*t/SIX)),gy],opacity:t=>.45+.40*Math.pow(Math.sin(TAU*t/SIX),2)}));
+   for(let i=0;i<9;i++)d.add(d.move(rect(gx+i*(side+gap)+1,gy+1,side-2,side-2,'none',5,'stroke="'+Z.teal+'" stroke-width="3"'),{opacity:t=>.1+.6*Math.pow(Math.max(0,Math.cos(TAU*t/SIX-i*TAU/9)),5)}));
+  }
+ }
+ d.add(arrow(783,352,32,Z.teal),text('Illustrative texture comparison',800,607,29,Z.sub,'middle'));return {d};
 }
 export function discovery(panel,project,api){
  const d=api.draw.doc(1600,650,panel.alt,SIX),u=ui(d,api.draw),{box,text,heading,rect,line}=u;
@@ -93,19 +116,23 @@ export function discovery(panel,project,api){
  return {d};
 }
 export function lifecycle(panel,project,api){
- const d=api.draw.doc(1600,530,panel.alt,SIX),u=ui(d,api.draw),{box,text,heading,badge,arrow,rect}=u;
+ const d=api.draw.doc(1600,530,panel.alt,SIX),u=ui(d,api.draw),{box,text,heading,badge,line,rect}=u;
  u.base();d.add(heading('Learn once. Register safely.',800,89,63,'middle'));
- const rows=[{x:48,badge:'STOCK SAFE PATH',color:Z.warn,title:'Register at cold start',detail:'Restart Geyser, then rejoin.'},{x:812,badge:'REFRESH-CAPABLE FORK',color:Z.teal,title:'Refresh & rejoin',detail:'Verify the new pack first.'}];
- rows.forEach((r,i)=>{
-  d.add(box(r.x,135,740,303,Z.panel,12),badge(r.badge,r.x+30,162,r.color),heading(r.title,r.x+30,255,48),text(r.detail,r.x+30,305,32,Z.sub));
-  for(let j=0;j<3;j++){
-   const x=r.x+34+j*221,y=365;
-   d.add(box(x,y,178,51,Z.inset,5),text((i===0?['Discover','Restart','Rejoin']:['Discover','Refresh','Rejoin'])[j],x+89,y+34,26,Z.fg,'middle',600));
-   if(j<2)d.add(arrow(x+181,y+25,34,Z.dim));
-   d.add(d.move(rect(x+1,y+1,176,49,'none',5,'stroke="'+r.color+'" stroke-width="3"'),{opacity:t=>.12+.88*Math.pow(Math.max(0,Math.cos(TAU*t/SIX-j*TAU/3)),4)}));
-  }
+ const modes=[
+ {x:48,tag:'STOCK DEFAULT',col:Z.sub,title:'Cold startup',detail:'Restart Geyser.',steps:['Restart','Register']},
+ {x:558,tag:'STOCK EXPERIMENT',col:Z.warn,title:'Idle refresh',detail:'Opt-in b1360 · zero peers',steps:['Fence','Rebuild']},
+ {x:1068,tag:'COMPATIBLE FORK',col:Z.teal,title:'Refresh & rejoin',detail:'Generation-safe API.',steps:['Verify','Rejoin']}
+ ];
+ modes.forEach((r,i)=>{
+   d.add(box(r.x,135,484,303,Z.panel,12),badge(r.tag,r.x+24,161,r.col),heading(r.title,r.x+24,253,45),text(r.detail,r.x+24,303,29,Z.sub));
+   for(let j=0;j<2;j++){
+    const x=r.x+24+j*233,y=365;
+    d.add(box(x,y,202,51,Z.inset,5),text(r.steps[j],x+101,y+34,27,Z.fg,'middle',600));
+    if(j===0)d.add(line(x+202,y+25,x+231,y+25,r.col,3));
+    d.add(d.move(rect(x+1,y+1,200,49,'none',5,'stroke="'+r.col+'" stroke-width="3"'),{opacity:t=>.15+.85*Math.pow(Math.max(0,Math.cos(TAU*t/SIX-j*Math.PI+i*.4)),4)}));
+   }
  });
- d.add(text('No automatic disconnects.',800,492,32,Z.teal,'middle',600));return {d};
+ d.add(text('No forced disconnects.',800,492,32,Z.teal,'middle',600));return {d};
 }
 export function repair(panel,project,api){
  const d=api.draw.doc(1600,480,panel.alt,SIX),u=ui(d,api.draw),{box,text,heading,badge,arrow,rect}=u;

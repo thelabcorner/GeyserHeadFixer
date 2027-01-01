@@ -6,7 +6,7 @@
   "panels": [
     {
       "id": "hero",
-      "alt": "GeyserHeadFixer: give Bedrock its heads back. Steve, Herobrine and Notch illustrated with the proper Java player-head model. Automatically discover custom head textures.",
+      "alt": "GeyserHeadFixer: give Bedrock its heads back. xHue, Herobrine and Notch illustrated with proper Java player-head geometry. Automatically discover custom head textures.",
       "evidence": [
         {
           "file": "paper-plugin/src/main/java/dev/xhue/geyserheadfixer/paper/DiscoveryScanner.java",
@@ -23,6 +23,26 @@
       "fps": 15,
       "quality": 87,
       "budgetKiB": 2500
+    },
+    {
+      "id": "before-after",
+      "alt": "Illustrative before and after: the same twenty-seven inventory slots show identical Steve heads before registration and diverse properly skinned heads afterward, including xHue, Herobrine and Notch. Not a live client screenshot.",
+      "evidence": [
+        {
+          "file": "README.md",
+          "contains": "no real client rendering claim."
+        },
+        {
+          "file": "geyser-extension/src/main/java/dev/xhue/geyserheadfixer/extension/RefreshController.java",
+          "contains": "Rejoin to see them."
+        }
+      ],
+      "type": "custom",
+      "module": "panels.mjs",
+      "export": "beforeAfter",
+      "fps": 12,
+      "quality": 88,
+      "budgetKiB": 1900
     },
     {
       "id": "discovery",
@@ -49,7 +69,7 @@
     },
     {
       "id": "lifecycle",
-      "alt": "The supported stock startup path registers at a cold start. Compatible runtime-refresh forks verify a new pack before voluntary rejoin. No automatic disconnects.",
+      "alt": "Three registration paths: standard stock cold startup, opt-in experimental idle refresh on exact b1360 at zero Bedrock peers, and compatible fork refresh with voluntary rejoin. No forced disconnects.",
       "evidence": [
         {
           "file": "geyser-extension/src/main/java/dev/xhue/geyserheadfixer/extension/RefreshController.java",
@@ -62,6 +82,14 @@
         {
           "file": "geyser-extension/src/main/java/dev/xhue/geyserheadfixer/extension/RefreshController.java",
           "contains": "Rejoin to see them."
+        },
+        {
+          "file": "geyser-extension/src/main/resources/config.yml",
+          "contains": "experimental-stock: false"
+        },
+        {
+          "file": "geyser-extension/src/main/java/dev/xhue/geyserheadfixer/extension/StockRefresh.java",
+          "contains": "admission reopened"
         }
       ],
       "type": "custom",
