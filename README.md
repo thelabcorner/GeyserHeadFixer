@@ -2,7 +2,12 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/marketing/still/hero.png">
-  <img src="docs/marketing/webp/hero.webp" width="100%" alt="GeyserHeadFixer: give Bedrock its heads back. Steve, Herobrine and Notch illustrated with the proper Java player-head model. Automatically discover custom head textures.">
+  <img src="docs/marketing/webp/hero.webp" width="100%" alt="GeyserHeadFixer: give Bedrock its heads back. xHue, Herobrine and Notch illustrated with proper Java player-head geometry. Automatically discover custom head textures.">
+</picture>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/marketing/still/before-after.png">
+  <img src="docs/marketing/webp/before-after.webp" width="100%" alt="Illustrative before and after: the same twenty-seven inventory slots show identical Steve heads before registration and diverse properly skinned heads afterward, including xHue, Herobrine and Notch. Not a live client screenshot.">
 </picture>
 
 <picture>
@@ -12,7 +17,7 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/marketing/still/lifecycle.png">
-  <img src="docs/marketing/webp/lifecycle.webp" width="100%" alt="The supported stock startup path registers at a cold start. Compatible runtime-refresh forks verify a new pack before voluntary rejoin. No automatic disconnects.">
+  <img src="docs/marketing/webp/lifecycle.webp" width="100%" alt="Three registration paths: standard stock cold startup, opt-in experimental idle refresh on exact b1360 at zero Bedrock peers, and compatible fork refresh with voluntary rejoin. No forced disconnects.">
 </picture>
 
 <picture>

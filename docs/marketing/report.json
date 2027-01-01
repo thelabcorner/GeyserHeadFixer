@@ -2,7 +2,7 @@
   "name": "GeyserHeadFixer",
   "partial": false,
   "draft": false,
-  "bytes": 1737334,
+  "bytes": 2451388,
   "assets": [
     {
       "id": "hero",
@@ -20,10 +20,29 @@
       "still": "still/hero.png",
       "svg": "svg/hero.svg",
       "seam": 0,
-      "wrapPixels": 2421,
-      "bytes": 1239006,
-      "overBudget": false,
-      "cached": true
+      "wrapPixels": 3821,
+      "bytes": 1512666,
+      "overBudget": false
+    },
+    {
+      "id": "before-after",
+      "w": 1600,
+      "h": 635,
+      "duration": 6,
+      "start": 0,
+      "fps": 12,
+      "quality": 88,
+      "bits": 8,
+      "format": "webp",
+      "frames": 72,
+      "budgetKiB": 1900,
+      "media": "webp/before-after.webp",
+      "still": "still/before-after.png",
+      "svg": "svg/before-after.svg",
+      "seam": 0,
+      "wrapPixels": 759,
+      "bytes": 406972,
+      "overBudget": false
     },
     {
       "id": "discovery",
@@ -43,7 +62,8 @@
       "seam": 0,
       "wrapPixels": 495,
       "bytes": 431902,
-      "overBudget": false
+      "overBudget": false,
+      "cached": true
     },
     {
       "id": "lifecycle",
@@ -62,8 +82,9 @@
       "svg": "svg/lifecycle.svg",
       "seam": 0,
       "wrapPixels": 0,
-      "bytes": 45952,
-      "overBudget": false
+      "bytes": 79374,
+      "overBudget": false,
+      "cached": true
     },
     {
       "id": "repair",
